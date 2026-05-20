@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học liệu Tương tác: Bài 18 - Lực ma sát</title>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vuedraggable@4.1.0/dist/vuedraggable.umd.min.js"></script>
+
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            startup: { typeset: false } 
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        .animate-fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        [v-cloak] { display: none; }
+    </style>
+</head>
+
+<body class="bg-emerald-50 p-4 md:p-8 font-sans min-h-screen text-gray-800">
+    <div id="app" v-cloak class="max-w-6xl mx-auto bg-white rounded-xl shadow-xl overflow-hidden p-6 md:p-8 border border-emerald-100">
+        
+        <h1 class="text-3xl font-extrabold text-center text-emerald-700 mb-2 uppercase tracking-wide">
+            BÀI 18: LỰC MA SÁT
+        </h1>
+        <p class="text-center text-gray-500 mb-8 font-medium">Vật lí 10 - Chương III: Tốc độ, độ dịch chuyển và lực</p>
+
+        <div class="flex flex-wrap border-b-2 border-emerald-200 mb-6 gap-1 bg-emerald-50/50 rounded-t-lg">
+            <button v-for="tab in tabs" :key="tab.id" @click="switchTab(tab.id)"
+                :class="['px-6 py-4 font-bold text-lg transition-all duration-300', 
+                         currentTab === tab.id ? 'bg-emerald-600 text-white shadow-md' : 'text-gray-600 hover:bg-emerald-100 hover:text-emerald-800']">
+                {{ tab.name }}
+            </button>
+        </div>
+
+        <div class="min-h-[500px]">
+
+            <div v-show="currentTab === 'tab1'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-4 text-emerald-800 border-l-4 border-emerald-600 pl-3">Thử thách Phân loại Thuộc tính Lực Ma sát</h2>
+                <p class="mb-6 text-gray-700 text-lg">Yêu cầu cần đạt cốt lõi là mô tả đúng ví dụ thực tiễn và nhận diện bản chất cơ học. Hãy kéo các thẻ thuộc tính hoặc ví dụ thực tế ở cột phải thả vào đúng vùng bản chất của véc-tơ lực ở cột trái.</p>
+                
+                <div class="flex flex-col md:flex-row gap-8">
+                    <div class="w-full md:w-1/2 flex flex-col gap-5">
+                        <h3 class="font-bold text-xl border-b-2 border-emerald-200 pb-2 text-emerald-600">Các vùng ma sát mục tiêu</h3>
+                        <div v-for="zone in conceptZones" :key="zone.id" 
+                             class="p-4 rounded-xl border-2 transition-colors duration-300 bg-slate-50"
+                             :class="getZoneColor(zone)">
+                            <div class="font-bold mb-3 text-lg text-gray-800" v-html="zone.title"></div>
+                            <draggable v-model="zone.items" group="physics18" item-key="id" @end="triggerMathJax"
+                                class="min-h-[100px] bg-white rounded-lg border-dashed border-2 border-gray-400 p-2 flex flex-col gap-2 justify-center shadow-inner">
+                                <template #item="{element}">
+                                    <div class="p-3 bg-white shadow-md rounded border border-emerald-200 cursor-grab active:cursor-grabbing text-left font-medium text-emerald-950">
+                                        {{ element.text }}
+                                    </div>
+                                </template>
+                            </draggable>
+                        </div>
+                    </div>
+
+                    <div class="w-full md:w-1/2 flex flex-col gap-5">
+                        <h3 class="font-bold text-xl border-b-2 border-amber-200 pb-2 text-amber-600">Ngân hàng đặc điểm & ví dụ (Xáo trộn)</h3>
+                        <div class="bg-amber-50 p-6 rounded-xl min-h-[350px] border border-amber-200 shadow-inner">
+                            <draggable v-model="formulaBank" group="physics18" item-key="id" @end="triggerMathJax"
+                                class="flex flex-col gap-4 min-h-[250px]">
+                                <template #item="{element}">
+                                    <div class="p-4 bg-white shadow-md rounded-lg border-l-4 border-amber-500 cursor-grab active:cursor-grabbing hover:bg-amber-100 font-medium text-base transition-colors">
+                                        {{ element.text }}
+                                    </div>
+                                </template>
+                            </draggable>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab2'" class="animate-fade-in text-lg text-gray-800 leading-relaxed space-y-6">
+                <h2 class="text-2xl font-bold text-emerald-800 border-l-4 border-emerald-600 pl-3">Khung lý thuyết cốt lõi</h2>
+                
+                <div class="bg-emerald-50 p-5 rounded-lg border border-emerald-200">
+                    <h3 class="text-xl font-bold text-emerald-700 mb-2">1. Lực ma sát trượt ($\vec{F}_{mst}$)</h3>
+                    <p class="mb-3">Xuất hiện ở mặt tiếp xúc khi một vật chuyển động trượt trên bề mặt của vật khác. Tác dụng cản trở chuyển động trượt tương đối giữa hai bề mặt.</p>
+                    <ul class="list-disc pl-6 space-y-1 font-medium text-slate-700 mb-3">
+                        <li>Điểm đặt: Tại mặt tiếp xúc giữa hai vật.</li>
+                        <li>Phương: Song song với mặt tiếp xúc cơ học.</li>
+                        <li>Chiều: Ngược chiều chuyển động tương đối của vật (ngược hướng véc-tơ vận tốc $\vec{v}$).</li>
+                    </ul>
+                    <p>Biểu thức độ lớn ma sát trượt:</p>
+                    <div class="text-center my-3 bg-white p-3 rounded shadow-sm inline-block w-full text-xl font-semibold">
+                        $$F_{mst} = \mu \cdot N$$
+                    </div>
+                    <p class="mt-2 text-sm text-slate-600 italic">*Trong đó: $\mu$ là hệ số ma sát trượt (không có đơn vị, phụ thuộc vật liệu và tình trạng bề mặt); $N$ là độ lớn áp lực vuông góc lên mặt tiếp xúc.*</p>
+                </div>
+
+                <div class="bg-teal-50 p-5 rounded-lg border border-teal-200">
+                    <h3 class="text-xl font-bold text-teal-700 mb-2">2. Lực ma sát nghỉ ($\vec{F}_{msn}$)</h3>
+                    <p class="mb-3">Xuất hiện ở mặt tiếp xúc khi vật có xu hướng chuyển động do tác dụng của ngoại lực nhưng vẫn được giữ đứng yên trên bề mặt tiếp xúc.</p>
+                    <ul class="list-disc pl-6 space-y-1 font-medium text-slate-700 mb-3">
+                        <li>Đặc điểm phương, chiều: Song song với mặt tiếp xúc, ngược chiều với xu hướng chuyển động.</li>
+                        <li>Đặc điểm độ lớn: Không cố định, biến thiên liên tục tỉ lệ thuận để cân bằng tuyệt đối với lực kéo nằm ngang ($F_{msn} = F_{kéo}$).</li>
+                    </ul>
+                    <p>Khi lực kéo tăng đến giá trị giới hạn bứt phá, lực ma sát nghỉ đạt cực đại:</p>
+                    <div class="text-center my-3 bg-white p-3 rounded shadow-sm inline-block w-full text-xl font-semibold">
+                        $$F_{msn}^{max} = \mu_n \cdot N \quad (\text{với } \mu_n > \mu)$$
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab3'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-2 text-emerald-800 border-l-4 border-emerald-600 pl-3">Khảo sát Vòng đời động học của Lực Ma sát</h2>
+                <p class="mb-6 text-gray-700 text-lg">Tái hiện thí nghiệm kéo một khối gỗ phẳng nằm ngang. Hãy thay đổi khối lượng vật $m$ và chất liệu bề mặt bằng thanh điều khiển để trực quan hóa đường cong hàm số lực ma sát thực tế sản sinh theo lực kéo tăng dần từ $0\text{ N}$ đến $100\text{ N}$.</p>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-1 bg-slate-50 p-6 rounded-xl border border-slate-300 shadow-sm flex flex-col justify-center">
+                        <h3 class="font-bold text-xl mb-6 text-gray-800 border-b pb-2">Thông số thí nghiệm kéo</h3>
+                        
+                        <div class="mb-6">
+                            <label class="block font-bold text-base text-gray-700 mb-2">Chất liệu bề mặt tiếp xúc:</label>
+                            <select v-model="surfaceType" @change="updateChartRealtime" class="w-full p-3 bg-white border border-gray-300 rounded-lg font-semibold text-emerald-900 focus:outline-none focus:border-emerald-500 shadow-sm">
+                                <option v-for="(val, key) in surfaceProperties" :key="key" :value="key">
+                                    {{ val.name }} (μt = {{ val.mu_t }})
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="mb-6">
+                            <label class="flex justify-between font-bold text-base mb-2 text-emerald-700">
+                                <span>Khối lượng khối gỗ ($m$)</span>
+                                <span>{{ m }} kg</span>
+                            </label>
+                            <input type="range" v-model.number="m" @input="updateChartRealtime" min="10" max="50" step="2" class="w-full h-3 bg-emerald-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <div class="bg-emerald-100 p-4 rounded-lg border border-emerald-300 shadow-inner space-y-2 text-slate-900 font-medium">
+                            <p class="text-sm font-bold text-emerald-800 text-center border-b border-emerald-200 pb-1">Các mốc giới hạn cơ học:</p>
+                            <div class="flex justify-between text-sm">
+                                <span>Áp lực vuông góc ($N = mg$):</span>
+                                <span class="font-bold text-slate-900">{{ (m * g) }} N</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span>Ma sát nghỉ cực đại ($F_{msn}^{max}$):</span>
+                                <span class="font-bold text-red-600">{{ (m * g * surfaceProperties[surfaceType].mu_n).toFixed(1) }} N</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span>Ma sát trượt hằng số ($F_{mst}$):</span>
+                                <span class="font-bold text-blue-700">{{ (m * g * surfaceProperties[surfaceType].mu_t).toFixed(1) }} N</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2 bg-white p-4 rounded-xl border border-gray-200 shadow-md">
+                        <div class="relative w-full h-[410px]">
+                            <canvas id="frictionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab4'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-4 text-emerald-800 border-l-4 border-emerald-600 pl-3">Trắc nghiệm tư duy Động lực học chất điểm</h2>
+                <p class="mb-6 text-gray-700 text-lg">Hệ thống câu hỏi ma trận phân tách quét đủ 4 mức độ nhận thức. Các phản hồi thông minh tập trung bóc tách lỗi áp dụng công thức vẹt và định hình chuẩn xác điều kiện động học.</p>
+                
+                <div class="flex flex-col gap-8">
+                    <div v-for="(q, qIndex) in quizData" :key="q.id" class="bg-white p-6 rounded-xl border shadow-sm border-gray-200">
+                        <span class="inline-block px-4 py-1 bg-emerald-100 text-emerald-800 text-sm font-bold rounded-full mb-3 shadow-sm">
+                            Mức độ: {{ q.level }}
+                        </span>
+                        
+                        <p class="text-xl font-bold mb-4 text-gray-800 leading-snug" v-html="q.question"></p>
+                        
+                        <div v-if="q.type === 'choice'" class="flex flex-col gap-3">
+                            <div v-for="option in q.options" :key="option.id"
+                                 @click="selectOption(q, option)"
+                                 :class="['p-4 border-2 rounded-lg cursor-pointer transition-all duration-200 text-lg', getOptionClass(q, option)]">
+                                <span class="font-bold mr-3 bg-white px-2 py-1 rounded shadow-sm">{{ option.id }}</span> 
+                                <span v-html="option.text"></span>
+                            </div>
+                            
+                            <div v-if="q.selectedOption" 
+                                 :class="['mt-4 p-5 rounded-lg border-l-4 animate-fade-in text-lg shadow-inner', 
+                                          q.selectedOption.isCorrect ? 'bg-green-50 border-green-500 text-green-900' : 'bg-orange-50 border-orange-500 text-orange-900']">
+                                <p class="font-bold mb-1">{{ q.selectedOption.isCorrect ? '🎉 Tuyệt vời!' : '💡 Phân tích lỗi ngộ nhận sai lầm:' }}</p>
+                                <p v-html="q.selectedOption.feedback"></p>
+                            </div>
+                        </div>
+
+                        <div v-if="q.type === 'input'" class="flex flex-col gap-4">
+                            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-slate-50 p-5 rounded-lg border border-gray-200">
+                                <label class="font-bold text-gray-700 text-lg">Nhập đáp án số học:</label>
+                                <input type="text" v-model="q.studentAnswer" placeholder="Ví dụ: 12,0" 
+                                       class="p-3 border-2 border-gray-400 rounded-lg text-lg w-full sm:w-64 focus:outline-none focus:border-emerald-500 font-bold text-center tracking-wider shadow-sm">
+                                <button @click="checkInput(q)" class="px-8 py-3 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-700 transition-colors text-lg shadow-md w-full sm:w-auto">
+                                    Nộp bài chấm điểm
+                                </button>
+                            </div>
+                            
+                            <div v-if="q.isAnswered" 
+                                 :class="['mt-2 p-5 rounded-lg border-l-4 animate-fade-in text-lg shadow-inner', 
+                                          q.isCorrect ? 'bg-green-50 border-green-500 text-green-900' : 'bg-orange-50 border-orange-500 text-orange-900']">
+                                <p class="font-bold mb-1">{{ q.isCorrect ? '🎉 Chúc mừng bạn làm bài hoàn hảo!' : '💡 Hướng dẫn biện chứng vật lý:' }}</p>
+                                <p v-html="q.isCorrect ? q.feedbackSuccess : q.feedbackError"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const app = Vue.createApp({
+            data() {
+                return {
+                    tabs: [
+                        { id: 'tab1', name: '1. Khởi động' },
+                        { id: 'tab2', name: '2. Lý thuyết cốt lõi' },
+                        { id: 'tab3', name: '3. Mô phỏng Đồ thị Fms' },
+                        { id: 'tab4', name: '4. Đánh giá Năng lực' }
+                    ],
+                    currentTab: 'tab1',
+
+                    // Khởi tạo các mảng quản lý Kéo - Thả của Tab 1
+                    conceptZones: [
+                        { id: 'ma_sat_nghi', title: 'Vùng Lực ma sát nghỉ ($\\vec{F}_{msn}$)', items: [] },
+                        { id: 'ma_sat_truot', title: 'Vùng Lực ma sát trượt ($\\vec{F}_{mst}$)', items: [] }
+                    ],
+                    formulaBank: [
+                        { id: 'prop_msn1', text: 'Xuất hiện ở mặt tiếp xúc khi vật có xu hướng chuyển động so với bề mặt dính chặt nhưng vẫn đang đứng yên.', matchId: 'ma_sat_nghi' },
+                        { id: 'prop_mst1', text: 'Xuất hiện ở mặt tiếp xúc cơ học khi một vật đang chuyển động trượt thực tế trên bề mặt của vật khác.', matchId: 'ma_sat_truot' },
+                        { id: 'prop_msn2', text: 'Độ lớn không cố định, biến thiên tuyến tính liên tục để cân bằng lực với ngoại lực kéo nằm ngang đẩy vật.', matchId: 'ma_sat_nghi' },
+                        { id: 'prop_mst2', text: 'Độ lớn không đổi (khi áp lực cố định), tỉ lệ thuận áp lực mặt tiếp xúc và tính bằng biểu thức: μ.N', matchId: 'ma_sat_truot' },
+                        { id: 'prop_msn3', text: 'Ví dụ: Thùng hàng siêu nặng đứng yên bất động trên sàn nhà dù đang có một người dùng sức đẩy nhẹ theo phương ngang.', matchId: 'ma_sat_nghi' },
+                        { id: 'prop_mst3', text: 'Ví dụ: Khối gỗ phẳng bị lực kế kéo trượt băng băng chạy nhanh trên mặt gỗ trơn hoặc mặt giấy nhám.', matchId: 'ma_sat_truot' }
+                    ],
+
+                    // Khởi tạo biến số mô phỏng cho đồ thị Tab 3
+                    m: 20.0,        
+                    g: 10.0,       
+                    surfaceType: 'wood',
+                    myChart: null, 
+                    surfaceProperties: {
+                        ice: { name: 'Mặt băng tuyết trơn', mu_t: 0.10, mu_n: 0.12 },
+                        wood: { name: 'Mặt sàn gỗ phẳng', mu_t: 0.30, mu_n: 0.35 },
+                        sandpaper: { name: 'Mặt giấy nhám thô', mu_t: 0.50, mu_n: 0.58 }
+                    },
+
+                    // Hệ thống ngân hàng câu hỏi ma trận bẫy tư duy 2x2 Tab 4
+                    quizData: [
+                        {
+                            id: 1, level: 'Nhận biết', type: 'choice',
+                            question: 'Về mặt hình học véc-tơ, lực ma sát trượt xuất hiện ở mặt tiếp xúc khi vật chuyển động trượt có đặc điểm chiều như thế nào?',
+                            options: [
+                                { id: 'A', text: 'Luôn luôn cùng chiều với chiều chuyển động tịnh tiến (chiều của véc-tơ vận tốc $\\vec{v}$).', isCorrect: false, feedback: '<b>Lỗi nghịch lý cơ học:</b> Lực ma sát trượt có tác dụng cản trở chuyển động trượt tương đối giữa hai bề mặt, do đó hướng véc-tơ của nó bắt buộc phải ngược chiều vận tốc $\\vec{v}$ chứ không thể đẩy vật đi nhanh hơn.' },
+                                { id: 'B', text: 'Luôn luôn hướng ngược chiều với chiều chuyển động tương đối của vật đối với bề mặt tiếp xúc.', isCorrect: true, feedback: '<b>Chính xác!</b> Đặc điểm cốt lõi của lực ma sát trượt $\\vec{F}_{mst}$ là có phương song song với mặt tiếp xúc và hướng ngược chiều vận tốc tương đối để cản trở sự trượt.' },
+                                { id: 'C', text: 'Luôn luôn hướng vuông góc áp lực cơ học lên trên bề mặt tiếp xúc giữa hai vật.', isCorrect: false, feedback: '<b>Lỗi phương lực hình học:</b> Lực hướng vuông góc với bề mặt tiếp xúc là áp lực $N$ hoặc phản lực đàn hồi $N$. Lực ma sát bắt buộc có phương song song (hoặc trùng) với mặt tiếp xúc.' },
+                                { id: 'D', text: 'Luôn luôn định hướng theo phương thẳng đứng hướng thẳng về phía tâm Trái Đất.', isCorrect: false, feedback: '<b>Lỗi nhầm lực:</b> Bạn đang nhầm sang đặc điểm phương chiều của véc-tơ Trọng lực $\\vec{P}$.' }
+                            ],
+                            selectedOption: null
+                        },
+                        {
+                            id: 2, level: 'Thông hiểu', type: 'choice',
+                            question: 'Một tủ quần áo bằng gỗ nặng $40\\text{ kg}$ đang đứng yên trên sàn nhà nằm ngang. Một học sinh dùng một lực đẩy nằm ngang có độ lớn $80\\text{ N}$ tác dụng vào tủ nhưng tủ vẫn đứng yên tĩnh bất động. Biết gia tốc trọng trường $g = 10\\text{ m/s}^2$ và hệ số ma sát giữa tủ và sàn phẳng là $\\mu = 0,3$. Xác định độ lớn của lực ma sát tác dụng lên tủ quần áo lúc này?',
+                            options: [
+                                { id: 'A', text: '$120\\text{ N}$', isCorrect: false, feedback: '<b>BẪY KINH ĐIỂN - Lỗi ngộ nhận áp dụng công thức vẹt:</b> Bạn đã tính nhanh biểu thức $F_{ms} = \\mu \\cdot m \\cdot g = 0,3 \\cdot 40 \\cdot 10 = 120\\text{ N}$. Tuy nhiên bạn đã quên đọc cụm từ mấu chốt <i>"nhưng tủ vẫn đứng yên"</i>. Khi vật đứng yên, lực ma sát là ma sát nghỉ, không được dùng công thức hệ số $\\mu N$ để tính độ lớn!' },
+                                { id: 'B', text: '$80\\text{ N}$', isCorrect: true, feedback: '<b>Tư duy khoa học lý luận rất sắc bén!</b> Chuẩn xác. Vì tủ gỗ vẫn đứng yên cân bằng tĩnh học dưới tác dụng của ngoại lực đẩy nằm ngang, tổng hợp lực theo phương ngang bằng 0. Khi đó, lực ma sát nghỉ tự điều chỉnh độ lớn để triệt tiêu lực đẩy: $F_{msn} = F_{đẩy} = 80\\text{ N}$.' },
+                                { id: 'C', text: '$40\\text{ N}$', isCorrect: false, feedback: '<b>Lỗi lấy hiệu đại số:</b> Có vẻ bạn lấy giá trị ma sát trượt tính vẹt ($120\\text{ N}$) đem trừ đi lực đẩy ($80\\text{ N}$) để ra kết quả $40\\text{ N}$. Phép toán này hoàn toàn sai bản chất tĩnh học chất điểm.' },
+                                { id: 'D', text: '$0\\text{ N}$', isCorrect: false, feedback: '<b>Lỗi triệt tiêu lực ma sát nghỉ:</b> Nếu không có lực ma sát nghỉ ($F_{ms} = 0$), lực đẩy nằm ngang $80\text{ N}$ chắc chắn sẽ làm tủ chuyển động sinh gia tốc đi ngay lập tức, mâu thuẫn dữ kiện đứng yên.' }
+                            ],
+                            selectedOption: null
+                        },
+                        {
+                            id: 3, level: 'Vận dụng', type: 'choice',
+                            question: 'Một khối gỗ khối lượng $2\\text{ kg}$ được một học sinh dùng lực kế kéo trượt đều băng băng trên sàn nhà phẳng nằm ngang theo phương chuyển động. Biết hệ số ma sát trượt giữa khối gỗ và mặt sàn thô là $\\mu = 0,25$, lấy gia tốc trọng trường chuẩn $g = 10\\text{ m/s}^2$. Hãy xác định số chỉ hiển thị trên lực kế lúc này?',
+                            options: [
+                                { id: 'A', text: '$20\\text{ N}$', isCorrect: false, feedback: '<b>Lỗi nhầm sang trọng lượng:</b> Số chỉ $20\\text{ N}$ là Trọng lượng vật $P = mg$ hướng vuông góc xuống đất, đề bài đang hỏi lực kéo hiển thị trên lực kế theo phương ngang.' },
+                                { id: 'B', text: '$0\\text{ N}$', isCorrect: false, feedback: '<b>Lỗi tư duy quán tính cơ học:</b> Bạn nghĩ chuyển động thẳng đều thì lực kéo biến mất? Thực tế lực kéo nằm ngang phải tồn tại liên tục để triệt tiêu lực ma sát trượt cản trở chuyển động.' },
+                                { id: 'C', text: '$5\\text{ N}$', isCorrect: true, feedback: '<b>Hoàn toàn chính xác!</b> Vì khối gỗ chuyển động <i>trượt đều</i>, lực kéo nằm ngang phải cân bằng trực đối với lực ma sát trượt ($F_{kéo} = F_{mst}$). Ta có biểu thức: $F_{mst} = \\mu \\cdot N = \\mu \\cdot m \\cdot g = 0,25 \\cdot 2 \\cdot 10 = 5\\text{ N}$. Vậy số chỉ lực kế bằng đúng $5\\text{ N}$.' },
+                                { id: 'D', text: '$10\\text{ N}$', isCorrect: false, feedback: '<b>Lỗi sai hệ số lượng số:</b> Hãy kiểm tra lại phép tính nhân với hệ số ma sát $\\mu = 0,25$. Số chỉ chuẩn phải là $5\text{ N}$.' }
+                            ],
+                            selectedOption: null
+                        },
+                        {
+                            id: 4, level: 'Vận dụng cao', type: 'input',
+                            question: 'Một khối gỗ phẳng có khối lượng $4\\text{ kg}$ đặt nằm yên trên mặt bàn nằm ngang. Hệ số ma sát trượt giữa bề mặt khối gỗ và mặt bàn phẳng là $\\mu = 0,30$. Người ta dùng một thiết bị đẩy cơ học tác dụng vào khối gỗ một lực đẩy nằm ngang có độ lớn hằng định $F = 15\\text{ N}$. Lấy gia tốc trọng trường hằng số $g = 10\\text{ m/s}^2$. Hãy tính độ lớn của lực ma sát thực tế phát sinh tác dụng lên khối gỗ lúc này (Đơn vị: N)? <br><span class="text-sm text-red-600 mt-2 block italic">*Lưu ý: Kết quả phải định dạng chính xác 4 ký tự, bao gồm cả dấu phẩy làm tròn thập phân (Ví dụ: 15,0 hoặc 12,0).*</span>',
+                            correctAnswer: '12,0',
+                            feedbackSuccess: '🎉 <b>Biện chứng Động lực học xuất sắc! Bạn đã làm chủ hoàn toàn tư duy điều kiện trạng thái chuyển động:</b><br>1. Tính giá trị lực ma sát trượt hằng số của hệ khi vật chuyển động trượt: $F_{mst} = \\mu \\cdot N = \\mu \\cdot m \\cdot g = 0,30 \\cdot 4 \\cdot 10 = 12\\text{ N}$.<br>2. Biện chứng trạng thái: Lực đẩy đề bài tác dụng thực tế là $F = 15\\text{ N}$. Đối chiếu thấy lực đẩy $15\\text{ N} > 12\\text{ N}$ (Lực đẩy vượt qua được lực cản ma sát trượt lớn nhất), khối gỗ phá vỡ trạng thái tĩnh bứt phá chuyển động trượt nhanh dần đều trên mặt bàn.<br>3. Khi vật đã trượt thực tế, lực ma sát phát sinh ở mặt tiếp xúc chính là ma sát trượt và có giá trị cố định bằng <b>12 N</b>. Định dạng chuỗi gồm chuẩn xác 4 ký tự là <b>12,0</b>.',
+                            feedbackError: '💡 <b>Hướng dẫn lập luận biện chứng hai giai đoạn logic lực ma sát:</b><br>1. Bước 1: Hãy tính giá trị lực ma sát trượt lý thuyết nếu vật chuyển động trượt: $F_{mst} = \\mu \\cdot m \\cdot g = 12\\text{ N}$.<br>2. Bước 2: So sánh so chiếu Lực đẩy nằm ngang thực tế đề bài cho ($15\\text{ N}$) với lực ma sát trượt ($12\\text{ N}$). Vì ngoại lực đẩy lớn hơn, vật không thể đứng yên mà bắt buộc phải gia tốc chuyển động trượt.<br>3. Kết luận: Khi vật đang chuyển động trượt, lực ma sát thực tế là lực ma sát trượt, giữ nguyên giá trị bằng đúng $12\\text{ N}$. Hãy nhập câu trả lời tuân thủ quy tắc chuỗi 4 ký tự chữ số là "12,0" nhé.'
+                        }
+                    ]
+                }
+            },
+            mounted() {
+                this.initChart();
+                this.triggerMathJax();
+            },
+            methods: {
+                // Xử lý chuyển đổi Tab mượt mà phối hợp tự động kích hoạt render lại MathJax công thức toán học
+                switchTab(tabId) {
+                    this.currentTab = tabId;
+                    this.triggerMathJax();
+                    if (tabId === 'tab3' && this.myChart) {
+                        this.$nextTick(() => {
+                            this.myChart.resize(); // Khắc phục lỗi Canvas co hẹp của Chart.js do cơ chế v-show của Vue
+                        });
+                    }
+                },
+                // Gọi MathJax quét lại giao diện động cập nhật hiển thị công thức ký tự toán học hình học
+                triggerMathJax() {
+                    this.$nextTick(() => {
+                        if (window.MathJax && window.MathJax.typesetPromise) {
+                            window.MathJax.typesetPromise().catch((err) => console.log('MathJax Error: ', err));
+                        }
+                    });
+                },
+                // Xác định màu sắc của ô thả dựa trên tính đúng đắn logic của thao tác kéo thả phân loại
+                getZoneColor(zone) {
+                    if (zone.items.length === 0) return 'border-gray-300 bg-slate-50';
+                    const isAllCorrect = zone.items.every(item => item.matchId === zone.id);
+                    return isAllCorrect ? 'bg-green-100 border-green-500 text-green-950' : 'bg-red-100 border-red-500 text-red-950';
+                },
+                // Hàm toán học động tính toán chuỗi điểm dữ liệu biểu diễn vòng đời lực ma sát
+                generateChartData() {
+                    const labels = [];
+                    const frictionData = [];
+                    const props = this.surfaceProperties[this.surfaceType];
+                    
+                    const N = this.m * this.g; // Áp lực N = mg sàn ngang
+                    const f_msn_max = props.mu_n * N; // Ngưỡng ma sát nghỉ cực đại
+                    const f_mst = props.mu_t * N;     // Ma sát trượt cố định
+
+                    // Lặp lực kéo tăng dần từ 0 đến 100 N để vẽ đồ thị hàm số phân nhánh cơ học
+                    for (let f_keo = 0; f_keo <= 100; f_keo += 5) {
+                        labels.push(f_keo + ' N');
+                        let f_ms_real = 0;
+                        if (f_keo <= f_msn_max) {
+                            f_ms_real = f_keo; // Giai đoạn vật đứng yên: F_ms = F_keo (đường nghiêng 45 độ)
+                        } else {
+                            f_ms_real = f_mst; // Giai đoạn vật đã trượt: F_ms = F_mst cố định (đường nằm ngang)
+                        }
+                        frictionData.push(f_ms_real.toFixed(1));
+                    }
+                    return { labels, frictionData };
+                },
+                // Khởi tạo đồ thị phân nhánh Chart.js nguyên bản
+                initChart() {
+                    const ctx = document.getElementById('frictionChart').getContext('2d');
+                    const { labels, frictionData } = this.generateChartData();
+
+                    this.myChart = Vue.markRaw(new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Độ lớn Lực ma sát thực tế Fms (N) phát sinh ở mặt tiếp xúc',
+                                data: frictionData,
+                                borderColor: 'rgba(5, 150, 105, 1)', 
+                                backgroundColor: 'rgba(5, 150, 105, 0.1)',
+                                borderWidth: 3,
+                                fill: true,
+                                tension: 0.1, // Giữ đường bẻ gãy sắc nét ở đỉnh ma sát nghỉ cực đại
+                                pointRadius: 4,
+                                pointHoverRadius: 7
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: { duration: 120, easing: 'linear' },
+                            scales: {
+                                x: { 
+                                    title: { display: true, text: 'Ngoại lực kéo tác dụng theo phương ngang Fkéo (N)', font: { size: 14, weight: 'bold' } },
+                                    grid: { display: false }
+                                },
+                                y: { 
+                                    title: { display: true, text: 'Độ lớn Lực ma sát Fms (N)', font: { size: 14, weight: 'bold' } },
+                                    min: 0,
+                                    max: 100 
+                                }
+                            },
+                            plugins: {
+                                legend: { labels: { font: { size: 13, weight: 'bold' } } }
+                            }
+                        }
+                    }));
+                },
+                // Cập nhật mảng dữ liệu đồ thị thời gian thực khi học sinh điều khiển thanh trượt biến số
+                updateChartRealtime() {
+                    if (!this.myChart) return;
+                    const { frictionData } = this.generateChartData();
+                    this.myChart.data.datasets[0].data = frictionData;
+                    this.myChart.update();
+                },
+                // Xử lý sự kiện học sinh bấm chọn phương án trắc nghiệm lựa chọn
+                selectOption(question, option) {
+                    question.selectedOption = option;
+                    this.triggerMathJax(); 
+                },
+                // Quyết định lớp CSS hiển thị màu sắc phương án trắc nghiệm khi chọn lựa
+                getOptionClass(question, option) {
+                    if (!question.selectedOption) return 'bg-slate-50 border-gray-200 hover:border-emerald-400 hover:bg-emerald-50';
+                    if (question.selectedOption.id === option.id) {
+                        return option.isCorrect ? 'bg-green-100 border-green-600 text-green-900 shadow-md font-medium' : 'bg-red-100 border-red-600 text-red-900 shadow-md font-medium';
+                    }
+                    return 'bg-slate-50 border-gray-200 opacity-50';
+                },
+                // Kiểm tra logic câu hỏi đáp án ngắn (điền chuỗi thập phân làm tròn 4 ký tự)
+                checkInput(question) {
+                    question.isAnswered = true;
+                    const processedAns = question.studentAnswer.trim().replace('.', ',');
+                    question.isCorrect = (processedAns === question.correctAnswer);
+                    this.triggerMathJax();
+                }
+            },
+            updated() {
+                this.triggerMathJax();
+            }
+        });
+
+        app.component('draggable', vuedraggable);
+        app.mount('#app');
+    </script>
+</body>
+</html>
